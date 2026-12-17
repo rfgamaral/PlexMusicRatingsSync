@@ -63,6 +63,9 @@ Maps file extensions to their format names for Xiph audio formats (FLAC/OGG/OPUS
 that use Vorbis Comments for metadata storage.
 """
 
+SUPPORTED_EXTENSIONS = (".mp3", ".m4a", *_AIFF_FORMATS, *_XIPH_FORMATS)
+"""Audio file extensions that are supported for rating synchronization."""
+
 
 def _popm_rating_to_plex(popm_rating, email=None):
     """

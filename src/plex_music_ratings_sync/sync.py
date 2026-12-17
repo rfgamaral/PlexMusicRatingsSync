@@ -8,6 +8,7 @@ from plex_music_ratings_sync.cache import RatingCache
 from plex_music_ratings_sync.config import get_plex_config
 from plex_music_ratings_sync.logger import log_debug, log_error, log_info, log_warning
 from plex_music_ratings_sync.ratings import (
+    SUPPORTED_EXTENSIONS,
     get_rating_from_file,
     get_rating_from_plex,
     set_rating_to_file,
@@ -15,9 +16,6 @@ from plex_music_ratings_sync.ratings import (
 )
 from plex_music_ratings_sync.state import is_clear_cache, is_dry_run, is_no_cache
 from plex_music_ratings_sync.util.datetime import format_time
-
-_SUPPORTED_EXTENSIONS = (".flac", ".m4a", ".mp3", ".ogg", ".opus", ".aif", ".aiff")
-"""Audio file extensions that are supported for rating synchronization."""
 
 
 class RatingSync:
@@ -86,7 +84,7 @@ class RatingSync:
 
             return
 
-        if file_path.suffix.lower() not in _SUPPORTED_EXTENSIONS:
+        if file_path.suffix.lower() not in SUPPORTED_EXTENSIONS:
             log_warning("▸ Skipping unsupported file type", 4)
             self._stats["skipped_unsupported"] += 1
             return
