@@ -6,7 +6,7 @@ from mutagen.id3 import ID3, POPM
 from mutagen.mp3 import MP3
 from mutagen.mp4 import MP4
 
-from plex_music_ratings_sync.logger import log_debug, log_error, log_info
+from plex_music_ratings_sync.logger import log_debug, log_error, log_info, log_warning
 from plex_music_ratings_sync.state import is_dry_run
 
 _PRIMARY_MP3_RATING_MAP = {
@@ -423,15 +423,14 @@ def set_rating_to_file(file_path, plex_rating):
 
     if ext == ".mp3":
         _set_rating_to_mp3(file_path, plex_rating)
-
-    if ext == ".m4a":
+    elif ext == ".m4a":
         _set_rating_to_m4a(file_path, plex_rating)
-
-    if ext in _AIFF_FORMATS:
+    elif ext in _AIFF_FORMATS:
         _set_rating_to_aiff(file_path, plex_rating)
-
-    if ext in _XIPH_FORMATS:
+    elif ext in _XIPH_FORMATS:
         _set_rating_to_xiph(file_path, plex_rating, _XIPH_FORMATS[ext])
+    else:
+        log_warning(f"▸ Unsupported file type for writing rating: **{ext}**", 4)
 
 
 def get_rating_from_plex(plex_item):
