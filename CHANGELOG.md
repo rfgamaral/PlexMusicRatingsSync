@@ -1,6 +1,36 @@
 # CHANGELOG
 
 
+## v2.2.1 (2026-12-17)
+
+### Bug Fixes
+
+- Handle uppercase file extensions when reading and writing ratings
+  ([`43f735d`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/43f735dfbc0a0a5ebdc61cee2b299522063b43c2))
+
+- Read M4A ratings from the same tag they are written to
+  ([`885cb08`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/885cb08bd05cd2cfdba2b13eec0c7f13144ce720))
+
+- Skip rating cache updates for writes in dry-run mode
+  ([`7934e76`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/7934e76aec80d7261f52d21e734c0882c9ebbd9d))
+
+### Documentation
+
+- Add funding options for Ko-fi and Buy Me a Coffee
+  ([`b67795b`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/b67795b3e23e1e277e8f5e097e76d0f034a8bb40))
+
+- Add GitHub funding information
+  ([`7265ee6`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/7265ee670d227d4133dbd6c3b3b981d6b1761657))
+
+### Refactoring
+
+- Share supported extensions between sync and ratings modules
+  ([`20f0de6`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/20f0de6d44b1ddd8ce613abbff30773d224dd060))
+
+- Warn when writing a rating to an unsupported file type
+  ([`6ea1b77`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/6ea1b774ffef36a28ff02e5974b2d70c007d4b48))
+
+
 ## v2.2.0 (2026-02-14)
 
 ### Documentation
