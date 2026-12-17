@@ -1,3 +1,5 @@
+import os
+
 from mutagen import File as MutagenFile
 from mutagen.aiff import AIFF
 from mutagen.id3 import ID3, POPM
@@ -392,19 +394,19 @@ def get_rating_from_file(file_path):
     Read rating from a music file based on its extension. Returns the rating on the 1-10
     scale used by Plex.
     """
-    if file_path.endswith(".mp3"):
+    ext = os.path.splitext(file_path)[1].lower()
+
+    if ext == ".mp3":
         return _get_rating_from_mp3(file_path)
 
-    if file_path.endswith(".m4a"):
+    if ext == ".m4a":
         return _get_rating_from_m4a(file_path)
 
-    for ext, file_type in _AIFF_FORMATS.items():
-        if file_path.endswith(ext):
-            return _get_rating_from_aiff(file_path)
+    if ext in _AIFF_FORMATS:
+        return _get_rating_from_aiff(file_path)
 
-    for ext, file_type in _XIPH_FORMATS.items():
-        if file_path.endswith(ext):
-            return _get_rating_from_xiph(file_path, file_type)
+    if ext in _XIPH_FORMATS:
+        return _get_rating_from_xiph(file_path, _XIPH_FORMATS[ext])
 
     return None
 
@@ -414,19 +416,19 @@ def set_rating_to_file(file_path, plex_rating):
     Write rating to a music file based on its extension. Converts the Plex rating to the
     appropriate format for the file type.
     """
-    if file_path.endswith(".mp3"):
+    ext = os.path.splitext(file_path)[1].lower()
+
+    if ext == ".mp3":
         _set_rating_to_mp3(file_path, plex_rating)
 
-    if file_path.endswith(".m4a"):
+    if ext == ".m4a":
         _set_rating_to_m4a(file_path, plex_rating)
 
-    for ext, file_type in _AIFF_FORMATS.items():
-        if file_path.endswith(ext):
-            _set_rating_to_aiff(file_path, plex_rating)
+    if ext in _AIFF_FORMATS:
+        _set_rating_to_aiff(file_path, plex_rating)
 
-    for ext, file_type in _XIPH_FORMATS.items():
-        if file_path.endswith(ext):
-            _set_rating_to_xiph(file_path, plex_rating, file_type)
+    if ext in _XIPH_FORMATS:
+        _set_rating_to_xiph(file_path, plex_rating, _XIPH_FORMATS[ext])
 
 
 def get_rating_from_plex(plex_item):
