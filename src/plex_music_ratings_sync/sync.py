@@ -136,7 +136,7 @@ class RatingSync:
 
     def _update_cache_after_write(self, file_path, rating):
         """Re-stat a file after writing tags and update the cache entry."""
-        if self._cache is None:
+        if self._cache is None or is_dry_run():
             return
 
         try:
