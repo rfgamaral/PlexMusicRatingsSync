@@ -2,7 +2,11 @@ import sys
 from datetime import datetime
 from pathlib import Path
 
+from plexapi.exceptions import PlexApiException
 from plexapi.server import PlexServer
+from requests import RequestException, Session
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 from plex_music_ratings_sync.cache import RatingCache
 from plex_music_ratings_sync.config import get_plex_config
@@ -17,6 +21,8 @@ from plex_music_ratings_sync.ratings import (
 from plex_music_ratings_sync.state import is_clear_cache, is_dry_run, is_no_cache
 from plex_music_ratings_sync.util.datetime import format_time
 
+_PLEX_ERRORS = (PlexApiException, RequestException)
+
 
 class RatingSync:
     def __init__(self):
@@ -25,7 +31,19 @@ class RatingSync:
         try:
             log_info(f"Connecting to Plex server: **{plex_config['url']}**")
 
-            self.plex = PlexServer(plex_config["url"], plex_config["token"])
+            retry = Retry(
+                total=3,
+                backoff_factor=1,
+                status_forcelist=(429, 500, 502, 503, 504),
+                raise_on_status=False,
+            )
+
+            session = Session()
+
+            session.mount("http://", HTTPAdapter(max_retries=retry))
+            session.mount("https://", HTTPAdapter(max_retries=retry))
+
+            self.plex = PlexServer(plex_config["url"], plex_config["token"], session)
 
             log_info(f"Connected to Plex server: **{self.plex.friendlyName}**")
         except Exception as e:
@@ -53,6 +71,7 @@ class RatingSync:
             "plex_updates": 0,
             "skipped_not_found": 0,
             "skipped_unsupported": 0,
+            "skipped_failed": 0,
         }
 
     def _process_item(self, item, mode="sync"):
@@ -154,7 +173,13 @@ class RatingSync:
             for library_name in self.libraries:
                 log_info(f"Processing Plex library: **{library_name}**")
 
-                music_items = self.plex.library.section(library_name).all()
+                try:
+                    music_items = self.plex.library.section(library_name).all()
+                except _PLEX_ERRORS as e:
+                    log_error(
+                        f"Skipping library **{library_name}**: Plex request failed ({e})"
+                    )
+                    continue
 
                 if not music_items:
                     log_warning(f"No items found in library: **{library_name}**")
@@ -162,25 +187,7 @@ class RatingSync:
 
                 for item in music_items:
                     if hasattr(item, "type") and item.type == "artist":
-                        log_info(f"Artist: **{item.title}**", 1)
-
-                        for album in item.albums():
-                            album_tracks = album.tracks()
-                            album_path = Path(
-                                album_tracks[0].media[0].parts[0].file
-                            ).parent
-
-                            log_info(
-                                f"Album: **{album.title}** __({album_path})__",
-                                2,
-                            )
-
-                            for track in album_tracks:
-                                self._process_item(track, mode=mode)
-                                processed_tracks += 1
-
-                                if self._cache is not None:
-                                    self._cache.save_if_interval_elapsed()
+                        processed_tracks += self._process_artist(item, mode)
         finally:
             total_elapsed_item = datetime.now() - total_start_time
 
@@ -188,6 +195,57 @@ class RatingSync:
 
             if self._cache is not None:
                 self._cache.save()
+
+    def _process_artist(self, artist, mode):
+        """Process all albums of an artist and return the number of processed tracks."""
+        log_info(f"Artist: **{artist.title}**", 1)
+
+        try:
+            albums = artist.albums()
+        except _PLEX_ERRORS as e:
+            log_error(f"▪ Skipping artist: Plex request failed ({e})", 1)
+            return 0
+
+        return sum(self._process_album(album, mode) for album in albums)
+
+    def _process_album(self, album, mode):
+        """Process all tracks of an album and return the number of processed tracks."""
+        try:
+            album_tracks = album.tracks()
+        except _PLEX_ERRORS as e:
+            log_error(
+                f"▪ Skipping album **{album.title}**: Plex request failed ({e})", 2
+            )
+            return 0
+
+        if not album_tracks:
+            log_warning(f"Album: **{album.title}** has no tracks", 2)
+            return 0
+
+        album_path = Path(album_tracks[0].media[0].parts[0].file).parent
+
+        log_info(f"Album: **{album.title}** __({album_path})__", 2)
+
+        processed_tracks = 0
+
+        for track in album_tracks:
+            track._autoReload = False
+
+            try:
+                self._process_item(track, mode=mode)
+            except _PLEX_ERRORS as e:
+                log_error(
+                    f"▪ Skipping track **{track.title}**: Plex request failed ({e})", 3
+                )
+                self._stats["skipped_failed"] += 1
+                continue
+
+            processed_tracks += 1
+
+            if self._cache is not None:
+                self._cache.save_if_interval_elapsed()
+
+        return processed_tracks
 
     def _log_summary(self, processed_tracks, elapsed_time):
         """Log a summary of the processing run."""
@@ -206,6 +264,12 @@ class RatingSync:
             f"Ratings updated: {fmt(self._stats['file_updates'])} file, {fmt(self._stats['plex_updates'])} Plex",
             1,
         )
+
+        if self._stats["skipped_failed"]:
+            log_error(
+                f"Failed: {fmt(self._stats['skipped_failed'])} tracks (Plex request failed)",
+                1,
+            )
 
         skipped = self._stats["skipped_not_found"] + self._stats["skipped_unsupported"]
 
