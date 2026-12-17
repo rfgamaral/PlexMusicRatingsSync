@@ -6,5 +6,5 @@ APP_DESCRIPTION = (
 )
 """The description of the application."""
 
-__version__ = "2.2.1"
+__version__ = "2.2.2"
 """The version of the application."""

@@ -1,6 +1,14 @@
 # CHANGELOG
 
 
+## v2.2.2 (2026-12-17)
+
+### Bug Fixes
+
+- Retry Plex requests and skip items that keep failing
+  ([`66540df`](https://github.com/rfgamaral/PlexMusicRatingsSync/commit/66540df55866988ac37e49876674fb0423c5d423))
+
+
 ## v2.2.1 (2026-12-17)
 
 ### Bug Fixes
