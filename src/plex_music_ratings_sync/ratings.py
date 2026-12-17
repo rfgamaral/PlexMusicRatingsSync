@@ -341,12 +341,10 @@ def _get_rating_from_m4a(file_path):
     try:
         audio = MP4(file_path)
 
-        rating_raw = audio.tags.get("rate")
+        rating_raw = audio.tags.get("----:com.apple.iTunes:RATE")
 
         if rating_raw:
-            m4a_rating = int(
-                rating_raw[0] if isinstance(rating_raw, list) else rating_raw
-            )
+            m4a_rating = int(rating_raw[0].decode("utf-8"))
 
             if m4a_rating == 0:
                 rating = None
